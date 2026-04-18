@@ -62,14 +62,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <img src="assets/logo.png" class="brand-logo" alt="Logo">
             <div>
                 <div class="brand-title">SMK AL-FALAH</div>
-                <div class="brand-sub text-white-50">Portal Aspirasi Siswa</div>
+                <div class="brand-sub text-white-50">Pengaduan Sekolah</div>
             </div>
         </div>
 
-        <div class="hero-kicker"><i class="bi bi-chat-dots-fill"></i> Form Aspirasi Siswa</div>
-        <div class="hero-title">Sampaikan laporan sarana sekolah dengan cepat dan rapi.</div>
+        <div class="hero-kicker"><i class="bi bi-chat-dots-fill"></i> Form Pengaduan</div>
+        <div class="hero-title">Sampaikan laporan sarana sekolah</div>
         <p class="hero-text">
-            Akses halaman siswa untuk mengirim aspirasi, melihat histori laporan, status penyelesaian, dan feedback dari admin.
+            Gunakan halaman siswa untuk mengirim pengaduan, melihat riwayat, memantau status, dan menerima tanggapan dari admin.
         </p>
 
         <div class="left-cards">

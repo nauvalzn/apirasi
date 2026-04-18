@@ -546,7 +546,7 @@ body{
             <img src="assets/logo.png" class="brand-logo" alt="Logo SMK AL-FALAH">
             <div>
                 <div class="brand-title">SMK AL-FALAH</div>
-                <div class="brand-sub">Panel Umpan Balik Aspirasi</div>
+                <div class="brand-sub">Panel Tanggapan Pengaduan</div>
             </div>
         </div>
 
@@ -571,11 +571,10 @@ body{
                     Halaman Admin
                 </div>
                 <h1 class="display-6 fw-bold mb-3" style="letter-spacing:-.05em">
-                    Kelola aspirasi, status penyelesaian, dan umpan balik siswa.
+                   Kelola laporan siswa dengan cepat dan praktis.
                 </h1>
                 <p class="section-subtitle fs-6">
-                    Klik <b>Kelola</b> pada baris laporan untuk membuka data terpilih di panel kanan,
-                    lalu pilih kategori, ubah status, dan simpan feedback tanpa pindah halaman.
+                    Klik <b>Kelola</b> Klik tombol Kelola pada salah satu laporan untuk melihat detailnya di samping, lalu tentukan kategori, ubah status, dan berikan feedback langsung tanpa perlu pindah halaman.
                 </p>
             </div>
             <div class="col-lg-4">
@@ -585,12 +584,12 @@ body{
                             <i class="bi bi-lightning-charge-fill"></i>
                         </div>
                         <div>
-                            <div class="fw-bold">Inline management</div>
+                            <div class="fw-bold">Kelola Laporan Secara Praktis</div>
                             <div class="small opacity-75">Cepat, rapi, dan langsung tersimpan.</div>
                         </div>
                     </div>
                     <p class="mb-0 small">
-                        Tampilan dibuat lebih lembut, modern, dan nyaman dilihat saat presentasi ujikom.
+                      Dirancang dengan tampilan modern untuk pengalaman yang lebih nyaman.
                     </p>
                 </div>
             </div>

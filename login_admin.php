@@ -64,12 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <img src="assets/logo.png" class="brand-logo" alt="Logo">
             <div>
                 <div class="brand-title">SMK AL-FALAH</div>
-                <div class="brand-sub text-white-50">Panel Umpan Balik Aspirasi</div>
+                <div class="brand-sub text-white-50">Panel Tanggapan Pengaduan</div>
             </div>
         </div>
 
         <div class="hero-kicker"><i class="bi bi-shield-lock-fill"></i> Dashboard Admin</div>
-        <div class="hero-title">Kelola aspirasi, status penyelesaian, dan feedback siswa.</div>
+        <div class="hero-title">Kelola pengaduan, status penyelesaian, dan feedback siswa.</div>
         <p class="hero-text">
             Filter laporan berdasarkan tanggal, bulan, siswa, kategori, dan status. Update cepat langsung dari panel admin.
         </p>
@@ -79,7 +79,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <div class="mini-icon"><i class="bi bi-funnel"></i></div>
                 <div>
                     <div class="mini-title">Filter lengkap</div>
-                    <div class="mini-sub">Per tanggal, per bulan, per siswa, dan per kategori.</div>
+                    <div class="mini-sub">Berdasarkan tanggal, bulan, siswa, dan kategori.</div>
                 </div>
             </div>
             <div class="mini-card">
