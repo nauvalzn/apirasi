@@ -96,7 +96,7 @@ foreach ($data as $row) {
             <img src="assets/logo.png" class="brand-logo" alt="Logo SMK AL-FALAH">
             <div>
                 <div class="brand-title">SMK AL-FALAH NAGREG</div>
-                <div class="brand-sub">Portal Aspirasi Siswa</div>
+                <div class="brand-sub">Portal Pengaduan</div>
             </div>
         </div>
 
@@ -118,9 +118,9 @@ foreach ($data as $row) {
             <div class="col-lg-8">
                 <div class="badge-soft badge-kategori mb-3">
                     <i class="bi bi-megaphone-fill"></i>
-                    Halaman Form Aspirasi Siswa
+                    Halaman Form Pengaduan Siswa
                 </div>
-                <h1 class="display-6 fw-bold mb-3" style="letter-spacing:-.05em">Sampaikan aspirasi sarana sekolah dengan cepat, rapi, dan mudah dipantau.</h1>
+                <h1 class="display-6 fw-bold mb-3" style="letter-spacing:-.05em">Sampaikan pengaduan sarana sekolah dengan cepat, rapi, dan mudah dipantau.</h1>
                 <p class="section-subtitle fs-6">
                     Kirim pengaduan atau masukan terkait sarana dan prasarana sekolah. Setiap laporan tersimpan dengan histori, status, dan feedback dari admin.
                 </p>
@@ -146,7 +146,7 @@ foreach ($data as $row) {
         <div class="stat-card">
             <div class="stat-label">Total Laporan</div>
             <div class="stat-value"><?= (int)$total_laporan ?></div>
-            <div class="stat-note">Semua aspirasi yang pernah dikirim</div>
+            <div class="stat-note">Semua pengaduan yang pernah dikirim</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Menunggu</div>
@@ -170,8 +170,8 @@ foreach ($data as $row) {
             <div class="glass-card card-pad mb-4">
                 <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
                     <div>
-                        <h2 class="section-title"><i class="bi bi-send-check text-primary me-2"></i>Buat Aspirasi Baru</h2>
-                        <p class="section-subtitle">Tuliskan lokasi dan isi aspirasi dengan jelas agar mudah dipahami admin.</p>
+                        <h2 class="section-title"><i class="bi bi-send-check text-primary me-2"></i>Buat Pengaduan Baru</h2>
+                        <p class="section-subtitle">Tuliskan lokasi dan isi pengaduan dengan jelas agar mudah dipahami admin.</p>
                     </div>
                     <span class="badge-soft badge-kategori"><i class="bi bi-shield-check"></i>Aktif</span>
                 </div>
@@ -190,11 +190,11 @@ foreach ($data as $row) {
                         <input type="text" name="lokasi" class="form-control" placeholder="Contoh: Lab Komputer 2" value="<?= e($_POST['lokasi'] ?? '') ?>" required>
                     </div>
                     <div class="mb-4">
-                        <label class="form-label">Isi Aspirasi</label>
+                        <label class="form-label">Isi Pengaduan</label>
                         <textarea name="ket" class="form-control" rows="5" placeholder="Ceritakan masalah atau masukan yang ingin disampaikan..." required><?= e($_POST['ket'] ?? '') ?></textarea>
                     </div>
-                    <button type="submit" name="kirim_aspirasi" class="btn btn-primary w-100 py-3">
-                        <i class="bi bi-send me-2"></i>Kirim Aspirasi
+                    <button type="submit" name="kirim_pengaduan" class="btn btn-primary w-100 py-3">
+                        <i class="bi bi-send me-2"></i>Kirim Pengaduan
                     </button>
                 </form>
             </div>
@@ -215,7 +215,7 @@ foreach ($data as $row) {
                                 <tr>
                                     <th>Tanggal</th>
                                     <th>Lokasi</th>
-                                    <th>Isi Aspirasi</th>
+                                    <th>Isi Pengaduan</th>
                                     <th>Kategori</th>
                                     <th>Status</th>
                                     <th>Feedback</th>
@@ -281,7 +281,7 @@ foreach ($data as $row) {
                         <div class="icon-chip"><i class="bi bi-2-circle-fill"></i></div>
                         <div>
                             <div class="fw-bold">Kirim laporan</div>
-                            <div class="small text-muted">Aspirasi akan masuk ke dashboard admin.</div>
+                            <div class="small text-muted">Pengaduan Anda akan diproses melalui dashboard admin..</div>
                         </div>
                     </div>
                     <div class="d-flex gap-3">
@@ -296,9 +296,9 @@ foreach ($data as $row) {
 
             <div class="hero-card">
                 <div class="badge-soft badge-kategori mb-3"><i class="bi bi-lightning-charge-fill"></i>Info</div>
-                <h3 class="h5 fw-bold mb-2">Didesain untuk kebutuhan ujikom</h3>
+                <h3 class="h5 fw-bold mb-2">Pengaduan Sekolah</h3>
                 <p class="text-muted mb-0">
-                    Struktur data, proses input, dan tampilan sudah disusun agar mudah dijelaskan saat presentasi.
+                    Sampaikan pengaduan sekolah dengan mudah dan pantau statusnya secara langsung.
                 </p>
             </div>
         </div>
