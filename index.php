@@ -95,7 +95,7 @@ foreach ($data as $row) {
         <div class="brand-wrap">
             <img src="assets/logo.png" class="brand-logo" alt="Logo SMK AL-FALAH">
             <div>
-                <div class="brand-title">SMK AL-FALAH</div>
+                <div class="brand-title">SMK AL-FALAH NAGREG</div>
                 <div class="brand-sub">Portal Aspirasi Siswa</div>
             </div>
         </div>
