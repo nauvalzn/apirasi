@@ -4,14 +4,14 @@ date_default_timezone_set('Asia/Jakarta');
 include 'koneksi.php';
 
 if (!isset($_SESSION['user_id']) || ($_SESSION['role'] ?? '') !== 'admin') {
-    header("Location: login.php");
+    header('Location: login.php');
     exit();
 }
 
 if (!function_exists('e')) {
     function e($value): string
     {
-        return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
     }
 }
 
@@ -36,7 +36,7 @@ if (!function_exists('fetch_single_int')) {
             return 0;
         }
         $row = $res->fetch_row();
-        return isset($row[0]) ? (int)$row[0] : 0;
+        return isset($row[0]) ? (int) $row[0] : 0;
     }
 }
 
@@ -50,10 +50,10 @@ if (!function_exists('short_text')) {
     }
 }
 
-$admin_name = $_SESSION['user_id'];
-$success = '';
-$error = '';
-$selected_id = (int)($_GET['id'] ?? 0);
+$admin_name  = $_SESSION['user_id'];
+$success     = '';
+$error       = '';
+$selected_id = (int) ($_GET['id'] ?? 0);
 
 if (isset($_GET['success'])) {
     $success = 'Respon berhasil disimpan.';
@@ -65,10 +65,10 @@ if (isset($_GET['success'])) {
 |--------------------------------------------------------------------------
 */
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_respon'])) {
-    $id_pelaporan = (int)($_POST['id_pelaporan'] ?? 0);
-    $id_kategori   = (int)($_POST['id_kategori'] ?? 0);
-    $status        = trim($_POST['status'] ?? 'Menunggu');
-    $feedback      = trim($_POST['feedback'] ?? '');
+    $id_pelaporan = (int) ($_POST['id_pelaporan'] ?? 0);
+    $id_kategori  = (int) ($_POST['id_kategori'] ?? 0);
+    $status       = trim($_POST['status'] ?? 'Menunggu');
+    $feedback     = trim($_POST['feedback'] ?? '');
 
     $allowed_status = ['Menunggu', 'Proses', 'Selesai'];
 
@@ -79,35 +79,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_respon'])) {
     } elseif (!in_array($status, $allowed_status, true)) {
         $error = 'Status tidak valid.';
     } else {
-        $cek = $conn->prepare("SELECT id_aspirasi FROM aspirasi WHERE id_pelaporan = ?");
-        $cek->bind_param("i", $id_pelaporan);
+        $cek = $conn->prepare('SELECT id_aspirasi FROM aspirasi WHERE id_pelaporan = ?');
+        $cek->bind_param('i', $id_pelaporan);
         $cek->execute();
         $hasil = $cek->get_result();
 
         if ($hasil && $hasil->num_rows > 0) {
-            $stmt = $conn->prepare("
-                UPDATE aspirasi
-                SET id_kategori = ?, status = ?, feedback = ?
-                WHERE id_pelaporan = ?
-            ");
-            $stmt->bind_param("issi", $id_kategori, $status, $feedback, $id_pelaporan);
+            $stmt = $conn->prepare('UPDATE aspirasi SET id_kategori = ?, status = ?, feedback = ? WHERE id_pelaporan = ?');
+            $stmt->bind_param('issi', $id_kategori, $status, $feedback, $id_pelaporan);
         } else {
-            $stmt = $conn->prepare("
-                INSERT INTO aspirasi (id_pelaporan, id_kategori, status, feedback)
-                VALUES (?, ?, ?, ?)
-            ");
-            $stmt->bind_param("iiss", $id_pelaporan, $id_kategori, $status, $feedback);
+            $stmt = $conn->prepare('INSERT INTO aspirasi (id_pelaporan, id_kategori, status, feedback) VALUES (?, ?, ?, ?)');
+            $stmt->bind_param('iiss', $id_pelaporan, $id_kategori, $status, $feedback);
         }
 
         if ($stmt->execute()) {
             $stmt->close();
             $cek->close();
-            header("Location: admin.php?id=" . $id_pelaporan . "&success=1");
+            header('Location: admin.php?id=' . $id_pelaporan . '&success=1');
             exit();
-        } else {
-            $error = 'Gagal menyimpan respon.';
         }
 
+        $error = 'Gagal menyimpan respon.';
         $stmt->close();
         $cek->close();
     }
@@ -118,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_respon'])) {
 | DATA KATEGORI
 |--------------------------------------------------------------------------
 */
-$kategori_result = $conn->query("SELECT id_kategori, ket_kategori FROM kategori ORDER BY ket_kategori ASC");
+$kategori_result = $conn->query('SELECT id_kategori, ket_kategori FROM kategori ORDER BY ket_kategori ASC');
 $kategori_options = [];
 if ($kategori_result) {
     while ($kat = $kategori_result->fetch_assoc()) {
@@ -128,7 +120,7 @@ if ($kategori_result) {
 
 /*
 |--------------------------------------------------------------------------
-| LIST AGENDA / LAPORAN
+| LIST PENGADUAN
 |--------------------------------------------------------------------------
 */
 $list_sql = "
@@ -142,7 +134,7 @@ $list_sql = "
         COALESCE(a.id_kategori, 0) AS current_id_kategori,
         COALESCE(k.ket_kategori, '-') AS current_kategori,
         COALESCE(a.status, 'Menunggu') AS status,
-        a.feedback
+        COALESCE(a.feedback, '') AS feedback
     FROM input_aspirasi ia
     INNER JOIN siswa s ON ia.nis = s.nis
     LEFT JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan
@@ -152,7 +144,7 @@ $list_sql = "
 
 $list_result = $conn->query($list_sql);
 if (!$list_result) {
-    die('Gagal mengambil data daftar aspirasi.');
+    die('Gagal mengambil data daftar pengaduan.');
 }
 
 /*
@@ -181,7 +173,7 @@ if ($selected_id > 0) {
         WHERE ia.id_pelaporan = ?
         LIMIT 1
     ");
-    $stmt_selected->bind_param("i", $selected_id);
+    $stmt_selected->bind_param('i', $selected_id);
     $stmt_selected->execute();
     $selected = $stmt_selected->get_result()->fetch_assoc();
     $stmt_selected->close();
@@ -192,32 +184,24 @@ if ($selected_id > 0) {
 | STATISTIK
 |--------------------------------------------------------------------------
 */
-$total_laporan = fetch_single_int($conn, 'SELECT COUNT(*) FROM input_aspirasi');
+$total_laporan  = fetch_single_int($conn, 'SELECT COUNT(*) FROM input_aspirasi');
 $total_menunggu = fetch_single_int($conn, "SELECT COUNT(*) FROM input_aspirasi ia LEFT JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan WHERE COALESCE(a.status, 'Menunggu') = 'Menunggu'");
 $total_proses   = fetch_single_int($conn, "SELECT COUNT(*) FROM input_aspirasi ia INNER JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan WHERE a.status = 'Proses'");
 $total_selesai  = fetch_single_int($conn, "SELECT COUNT(*) FROM input_aspirasi ia INNER JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan WHERE a.status = 'Selesai'");
 
-/*
-|--------------------------------------------------------------------------
-| TANGGAL
-|--------------------------------------------------------------------------
-*/
 setlocale(LC_TIME, 'id_ID.utf8', 'id_ID', 'indonesian');
 ?>
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dashboard Admin | SMK AL-FALAH</title>
-
+<title>Dashboard Admin | Pengaduan Sekolah</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-
 <style>
 :root{
     --bg:#f4f7fb;
@@ -230,63 +214,32 @@ setlocale(LC_TIME, 'id_ID.utf8', 'id_ID', 'indonesian');
     --success-soft:#ecfdf5;
     --warning-soft:#fffbeb;
     --shadow:0 18px 50px rgba(15,23,42,.08);
-    --radius:26px;
 }
-
 *{box-sizing:border-box}
+html{scroll-behavior:smooth}
 body{
     font-family:'Inter',sans-serif;
     color:var(--text);
     background:
-        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 30%),
-        radial-gradient(circle at bottom right, rgba(16,185,129,.08), transparent 28%),
+        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
+        radial-gradient(circle at bottom right, rgba(16,185,129,.08), transparent 26%),
         var(--bg);
 }
-
 .navbar-soft{
     background:rgba(255,255,255,.82);
     backdrop-filter:blur(16px);
     border-bottom:1px solid rgba(226,232,240,.75);
 }
-
-.page-shell{max-width:1480px}
-
-.brand-wrap{
-    display:flex;
-    align-items:center;
-    gap:14px;
-}
+.page-shell{max-width:1500px}
+.brand-wrap{display:flex;align-items:center;gap:14px}
 .brand-logo{
-    width:54px;
-    height:54px;
-    object-fit:contain;
-    border-radius:16px;
-    background:#fff;
-    padding:8px;
-    box-shadow:0 6px 18px rgba(15,23,42,.08);
+    width:54px;height:54px;object-fit:contain;border-radius:16px;background:#fff;padding:8px;box-shadow:0 6px 18px rgba(15,23,42,.08)
 }
-.brand-title{
-    font-weight:900;
-    letter-spacing:-.04em;
-    font-size:1rem;
-    line-height:1.1;
+.brand-title{font-weight:900;letter-spacing:-.04em;font-size:1rem;line-height:1.1}
+.brand-sub{color:var(--muted);font-size:.85rem;margin-top:2px}
+.hero-card,.glass-card,.stat-card,.inline-card{
+    background:rgba(255,255,255,.92);backdrop-filter:blur(14px);border:1px solid rgba(226,232,240,.92);box-shadow:var(--shadow)
 }
-.brand-sub{
-    color:var(--muted);
-    font-size:.85rem;
-    margin-top:2px;
-}
-
-.hero-card,
-.glass-card,
-.stat-card,
-.inline-card{
-    background:rgba(255,255,255,.92);
-    backdrop-filter:blur(14px);
-    border:1px solid rgba(226,232,240,.92);
-    box-shadow:var(--shadow);
-}
-
 .hero-card{
     border-radius:32px;
     padding:32px;
@@ -294,7 +247,7 @@ body{
     overflow:hidden;
 }
 .hero-card::after{
-    content:"";
+    content:'';
     position:absolute;
     inset:auto -120px -120px auto;
     width:280px;
@@ -302,244 +255,127 @@ body{
     background:radial-gradient(circle, rgba(37,99,235,.12), transparent 68%);
     pointer-events:none;
 }
-
-.stat-grid{
-    display:grid;
-    grid-template-columns:repeat(4,minmax(0,1fr));
-    gap:18px;
+.hero-card::before{
+    content:'';
+    position:absolute;
+    inset:0;
+    background:linear-gradient(135deg, rgba(37,99,235,.03), transparent 45%);
+    pointer-events:none;
 }
-.stat-card{
-    border-radius:24px;
-    padding:22px;
-    transition:.25s ease;
-}
+.stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.stat-card{border-radius:24px;padding:22px;transition:.25s ease}
 .stat-card:hover{transform:translateY(-3px)}
-.stat-label{
-    font-size:.78rem;
-    text-transform:uppercase;
-    letter-spacing:.08em;
-    color:var(--muted);
-    font-weight:800;
-}
-.stat-value{
-    font-size:2rem;
-    font-weight:900;
-    letter-spacing:-.05em;
-    margin-top:8px;
-}
-.stat-note{
-    color:var(--muted);
-    font-size:.9rem;
-    margin-top:4px;
-}
-
+.stat-label{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.stat-value{font-size:2rem;font-weight:900;letter-spacing:-.05em;margin-top:8px}
+.stat-note{color:var(--muted);font-size:.9rem;margin-top:4px}
 .card-pad{padding:26px}
-.section-title{
-    font-size:1.1rem;
-    font-weight:900;
-    letter-spacing:-.03em;
-    margin:0;
-}
-.section-subtitle{
-    color:var(--muted);
-    margin:6px 0 0;
-    font-size:.95rem;
-}
-
+.section-title{font-size:1.1rem;font-weight:900;letter-spacing:-.03em;margin:0}
+.section-subtitle{color:var(--muted);margin:6px 0 0;font-size:.95rem}
 .badge-soft{
-    display:inline-flex;
-    align-items:center;
-    gap:8px;
-    padding:10px 14px;
-    border-radius:999px;
-    font-weight:800;
-    font-size:.82rem;
-    border:1px solid rgba(226,232,240,.95);
+    display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;font-weight:800;font-size:.82rem;border:1px solid rgba(226,232,240,.95)
 }
-.badge-kategori{
-    background:var(--primary-soft);
-    color:#1d4ed8;
-}
-.badge-nis{
-    background:#f8fafc;
-    color:#0f172a;
-}
-.badge-primary-soft{
-    background:var(--primary-soft);
-    color:#1d4ed8;
-}
-.badge-success-soft{
-    background:var(--success-soft);
-    color:#047857;
-}
-.badge-warning-soft{
-    background:var(--warning-soft);
-    color:#b45309;
-}
-
+.badge-kategori{background:var(--primary-soft);color:#1d4ed8}
+.badge-nis{background:#f8fafc;color:#0f172a}
+.badge-primary-soft{background:var(--primary-soft);color:#1d4ed8}
+.badge-success-soft{background:var(--success-soft);color:#047857}
+.badge-warning-soft{background:var(--warning-soft);color:#b45309}
 .helper-box{
     background:linear-gradient(135deg, rgba(37,99,235,.98), rgba(29,78,216,.98));
     color:#fff;
     border-radius:24px;
     padding:22px;
-    box-shadow:0 18px 36px rgba(37,99,235,.16);
+    box-shadow:0 18px 36px rgba(37,99,235,.16)
 }
-.icon-chip{
-    width:46px;
-    height:46px;
-    display:grid;
-    place-items:center;
-    border-radius:14px;
-    color:#2563eb;
-    box-shadow:0 10px 24px rgba(15,23,42,.08);
-}
-
-.table-wrap{
-    border:1px solid var(--border);
-    border-radius:22px;
-    overflow:hidden;
-    background:#fff;
-}
-.table{
-    margin:0;
-}
+.icon-chip{width:46px;height:46px;display:grid;place-items:center;border-radius:14px;color:#2563eb;box-shadow:0 10px 24px rgba(15,23,42,.08)}
+.table-wrap{border:1px solid var(--border);border-radius:22px;overflow:hidden;background:#fff}
+.table{margin:0;table-layout:fixed}
 .table thead th{
-    background:#f8fafc;
-    color:#475569;
-    text-transform:uppercase;
-    font-size:.72rem;
-    letter-spacing:.08em;
-    padding:16px 14px;
-    border-bottom:1px solid var(--border);
-    white-space:nowrap;
+    background:#f8fafc;color:#475569;text-transform:uppercase;font-size:.72rem;letter-spacing:.08em;padding:16px 14px;border-bottom:1px solid var(--border);white-space:nowrap
 }
-.table tbody td{
-    padding:15px 14px;
-    vertical-align:middle;
-    border-color:#eef2f7;
-    font-size:.95rem;
+.table tbody td{padding:15px 14px;vertical-align:middle;border-color:#eef2f7;font-size:.95rem}
+.table-hover tbody tr:hover{background:#fcfdff}
+.inline-card{border-radius:28px;padding:26px;position:sticky;top:92px;overflow:hidden}
+.inline-card::before{content:'';position:absolute;inset:0 auto auto 0;width:100%;height:8px;background:linear-gradient(90deg, #2563eb, #60a5fa, #22c55e)}
+.inline-title{font-size:1.05rem;font-weight:900;letter-spacing:-.03em;margin-bottom:8px}
+.mono-chip{display:inline-flex;align-items:center;gap:8px;padding:10px 14px;border-radius:999px;background:#0f172a;color:#fff;font-weight:800;font-size:.82rem}
+.detail-list{display:grid;gap:12px;margin-top:18px}
+.detail-row{padding:12px 14px;border-radius:16px;background:#f8fafc;border:1px solid #eef2f7}
+.detail-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.detail-value{margin-top:4px;font-weight:700;line-height:1.5;word-break:break-word}
+.form-label{font-weight:800;font-size:.8rem;color:#334155;text-transform:uppercase;letter-spacing:.06em}
+.form-control,.form-select{border-radius:16px;border:1px solid var(--border);padding:12px 14px;background:#fbfdff}
+.form-control:focus,.form-select:focus{border-color:var(--primary);box-shadow:0 0 0 .25rem rgba(37,99,235,.12);background:#fff}
+.btn-primary{background:linear-gradient(135deg, #2563eb, #1d4ed8);border:none;border-radius:16px;font-weight:800;padding:12px 16px}
+.btn-outline-primary{border-radius:14px;font-weight:800}
+.btn-dark{border-radius:14px;font-weight:800}
+.empty-panel{border:1px dashed #cbd5e1;border-radius:20px;padding:26px;text-align:center;color:var(--muted);background:#fafcff}
+.alert{border-radius:18px}
+.toolbar{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:16px;
 }
-.table-hover tbody tr:hover{
-    background:#fcfdff;
+.search-box{
+    min-width:260px;
+    flex:1 1 360px;
+    position:relative;
 }
-
-.inline-card{
-    border-radius:28px;
-    padding:26px;
-    position:sticky;
-    top:92px;
+.search-box .form-control{
+    padding-left:44px;
+}
+.search-box .bi-search{
+    position:absolute;
+    left:16px;
+    top:50%;
+    transform:translateY(-50%);
+    color:#94a3b8;
+    pointer-events:none;
+}
+.meta-strip{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    justify-content:flex-end;
+}
+.table td:nth-child(1){width:64px}
+.table td:nth-child(2){width:140px}
+.table td:nth-child(3){width:130px}
+.table td:nth-child(5){width:124px}
+.table td:nth-child(6){width:110px}
+.summary-cell{
     overflow:hidden;
 }
-.inline-card::before{
-    content:"";
-    position:absolute;
-    inset:0 auto auto 0;
-    width:100%;
-    height:8px;
-    background:linear-gradient(90deg, #2563eb, #60a5fa, #22c55e);
-}
-.inline-title{
-    font-size:1.05rem;
-    font-weight:900;
-    letter-spacing:-.03em;
-    margin-bottom:8px;
-}
-.mono-chip{
-    display:inline-flex;
-    align-items:center;
-    gap:8px;
-    padding:10px 14px;
-    border-radius:999px;
-    background:#0f172a;
-    color:#fff;
-    font-weight:800;
-    font-size:.82rem;
-}
-.detail-list{
-    display:grid;
-    gap:12px;
-    margin-top:18px;
-}
-.detail-row{
-    padding:12px 14px;
-    border-radius:16px;
-    background:#f8fafc;
-    border:1px solid #eef2f7;
-}
-.detail-label{
-    font-size:.72rem;
-    text-transform:uppercase;
-    letter-spacing:.08em;
-    color:var(--muted);
-    font-weight:800;
-}
-.detail-value{
-    margin-top:4px;
+.summary-title{
     font-weight:700;
-    line-height:1.5;
-    word-break:break-word;
+    line-height:1.45;
+    margin-bottom:4px;
 }
-
-.form-label{
-    font-weight:800;
-    font-size:.8rem;
-    color:#334155;
-    text-transform:uppercase;
-    letter-spacing:.06em;
-}
-.form-control, .form-select{
-    border-radius:16px;
-    border:1px solid var(--border);
-    padding:12px 14px;
-    background:#fbfdff;
-}
-.form-control:focus, .form-select:focus{
-    border-color:var(--primary);
-    box-shadow:0 0 0 .25rem rgba(37,99,235,.12);
-    background:#fff;
-}
-.btn-primary{
-    background:linear-gradient(135deg, #2563eb, #1d4ed8);
-    border:none;
-    border-radius:16px;
-    font-weight:800;
-    padding:12px 16px;
-}
-.btn-outline-primary{
-    border-radius:14px;
-    font-weight:800;
-}
-.btn-dark{
-    border-radius:14px;
-    font-weight:800;
-}
-.empty-panel{
-    border:1px dashed #cbd5e1;
-    border-radius:20px;
-    padding:26px;
-    text-align:center;
+.summary-sub{
+    font-size:.84rem;
     color:var(--muted);
-    background:#fafcff;
+    line-height:1.35;
 }
-
-.alert{
-    border-radius:18px;
+.row-selected{
+    outline:2px solid rgba(37,99,235,.08);
+    background:rgba(239,246,255,.35);
 }
-
-@media (max-width: 1199px){
-    .stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width: 1199px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width: 991px){.inline-card{position:static}}
+@media (max-width: 767px){
+    .table thead th,
+    .table tbody td{font-size:.9rem;padding:12px 10px}
+    .hero-card,.card-pad{padding:20px}
+    .toolbar{align-items:stretch}
+    .search-box{min-width:100%}
+    .meta-strip{justify-content:flex-start}
 }
-@media (max-width: 991px){
-    .inline-card{position:static}
-}
-@media (max-width: 575px){
-    .hero-card, .card-pad{padding:20px}
-    .stat-grid{grid-template-columns:1fr}
-}
+@media (max-width: 575px){.stat-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
-
 <nav class="navbar navbar-soft sticky-top py-3">
     <div class="container page-shell">
         <div class="brand-wrap">
@@ -550,7 +386,7 @@ body{
             </div>
         </div>
 
-        <div class="d-flex align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3 flex-wrap justify-content-end">
             <div class="badge-soft badge-kategori">
                 <i class="bi bi-person-gear"></i>
                 Admin: <?= e($admin_name) ?>
@@ -567,14 +403,14 @@ body{
         <div class="row g-4 align-items-center position-relative" style="z-index:1">
             <div class="col-lg-8">
                 <div class="badge-soft badge-kategori mb-3">
-                    <i class="bi bi-clipboard-data-fill"></i>
+                    <i class="bi bi-shield-check"></i>
                     Halaman Admin
                 </div>
                 <h1 class="display-6 fw-bold mb-3" style="letter-spacing:-.05em">
-                   Kelola laporan siswa dengan cepat dan praktis.
+                    Kelola pengaduan sekolah dengan cepat dan rapi.
                 </h1>
-                <p class="section-subtitle fs-6">
-                    Klik <b>Kelola</b> Klik tombol Kelola pada salah satu laporan untuk melihat detailnya di samping, lalu tentukan kategori, ubah status, dan berikan feedback langsung tanpa perlu pindah halaman.
+                <p class="section-subtitle fs-6 mb-0">
+                    Klik <b>Kelola</b> pada salah satu data untuk membuka detail di panel kanan, lalu pilih kategori, ubah status, dan isi feedback tanpa berpindah halaman.
                 </p>
             </div>
             <div class="col-lg-4">
@@ -584,13 +420,11 @@ body{
                             <i class="bi bi-lightning-charge-fill"></i>
                         </div>
                         <div>
-                            <div class="fw-bold">Kelola Laporan Secara Praktis</div>
+                            <div class="fw-bold">Kelola Pengaduan Secara Praktis</div>
                             <div class="small opacity-75">Cepat, rapi, dan langsung tersimpan.</div>
                         </div>
                     </div>
-                    <p class="mb-0 small">
-                      Dirancang dengan tampilan modern untuk pengalaman yang lebih nyaman.
-                    </p>
+                    <p class="mb-0 small">Tampilan dibuat lebih bersih agar nyaman dipakai di laptop maupun layar kecil.</p>
                 </div>
             </div>
         </div>
@@ -598,23 +432,23 @@ body{
 
     <div class="stat-grid mb-4">
         <div class="stat-card">
-            <div class="stat-label">Total Laporan</div>
-            <div class="stat-value"><?= (int)$total_laporan ?></div>
-            <div class="stat-note">Semua aspirasi yang masuk</div>
+            <div class="stat-label">Total Pengaduan</div>
+            <div class="stat-value"><?= (int) $total_laporan ?></div>
+            <div class="stat-note">Semua pengaduan yang masuk</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Menunggu</div>
-            <div class="stat-value"><?= (int)$total_menunggu ?></div>
+            <div class="stat-value"><?= (int) $total_menunggu ?></div>
             <div class="stat-note">Belum diproses</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Proses</div>
-            <div class="stat-value"><?= (int)$total_proses ?></div>
+            <div class="stat-value"><?= (int) $total_proses ?></div>
             <div class="stat-note">Sedang ditindaklanjuti</div>
         </div>
         <div class="stat-card">
             <div class="stat-label">Selesai</div>
-            <div class="stat-value"><?= (int)$total_selesai ?></div>
+            <div class="stat-value"><?= (int) $total_selesai ?></div>
             <div class="stat-note">Sudah diselesaikan</div>
         </div>
     </div>
@@ -634,14 +468,27 @@ body{
     <div class="row g-4 align-items-start">
         <div class="col-lg-7">
             <div class="glass-card card-pad mb-4">
-                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-4">
+                <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
                     <div>
-                        <h2 class="section-title"><i class="bi bi-table text-primary me-2"></i>Daftar Aspirasi</h2>
-                        <p class="section-subtitle">Klik tombol kelola pada baris yang ingin diproses.</p>
+                        <h2 class="section-title"><i class="bi bi-table text-primary me-2"></i>Daftar Pengaduan</h2>
+                        <p class="section-subtitle">Gunakan pencarian untuk menemukan data dengan lebih cepat.</p>
                     </div>
-                    <div class="badge-soft badge-kategori">
-                        <i class="bi bi-database"></i>
-                        Tersambung ke database
+                    <div class="meta-strip">
+                        <div class="badge-soft badge-kategori">
+                            <i class="bi bi-database"></i>
+                            Tersambung ke database
+                        </div>
+                        <div class="badge-soft badge-primary-soft">
+                            <i class="bi bi-funnel"></i>
+                            Live search
+                        </div>
+                    </div>
+                </div>
+
+                <div class="toolbar">
+                    <div class="search-box">
+                        <i class="bi bi-search"></i>
+                        <input id="searchPengaduan" type="text" class="form-control" placeholder="Cari NIS, isi, kelas, lokasi, kategori, status...">
                     </div>
                 </div>
 
@@ -650,23 +497,30 @@ body{
                         <table class="table table-hover align-middle">
                             <thead>
                                 <tr>
-                                    <th width="80">No</th>
+                                    <th>No</th>
                                     <th>Tanggal</th>
                                     <th>NIS</th>
-                                    <th>Kelas</th>
-                                    <th>Lokasi</th>
-                                    <th>Isi</th>
-                                    <th>Kategori</th>
+                                    <th>Ringkasan</th>
                                     <th>Status</th>
-                                    <th width="120">Aksi</th>
+                                    <th>Aksi</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody id="pengaduanRows">
                                 <?php if ($list_result->num_rows > 0): ?>
                                     <?php $no = 1; ?>
                                     <?php while ($row = $list_result->fetch_assoc()): ?>
                                         <?php $meta = status_meta($row['status'] ?? 'Menunggu'); ?>
-                                        <tr class="<?= $selected_id === (int)$row['id_pelaporan'] ? 'table-primary' : '' ?>">
+                                        <?php
+                                            $search_text = strtolower(trim(
+                                                ($row['nis'] ?? '') . ' ' .
+                                                ($row['kelas'] ?? '') . ' ' .
+                                                ($row['lokasi'] ?? '') . ' ' .
+                                                ($row['ket'] ?? '') . ' ' .
+                                                ($row['current_kategori'] ?? '') . ' ' .
+                                                ($row['status'] ?? '')
+                                            ));
+                                        ?>
+                                        <tr class="complaint-row <?= $selected_id === (int) $row['id_pelaporan'] ? 'row-selected table-primary' : '' ?>" data-search="<?= e($search_text) ?>">
                                             <td class="fw-bold"><?= $no++ ?></td>
                                             <td>
                                                 <div class="fw-bold"><?= e(date('d M Y', strtotime($row['created_at']))) ?></div>
@@ -677,13 +531,11 @@ body{
                                                     <i class="bi bi-person-badge me-1"></i><?= e($row['nis']) ?>
                                                 </span>
                                             </td>
-                                            <td><?= e($row['kelas']) ?></td>
-                                            <td><?= e($row['lokasi']) ?></td>
-                                            <td style="min-width:220px"><?= e(short_text($row['ket'], 80)) ?></td>
-                                            <td>
-                                                <span class="badge-soft badge-kategori">
-                                                    <i class="bi bi-tags"></i><?= e($row['current_kategori'] ?: 'Belum dipilih') ?>
-                                                </span>
+                                            <td class="summary-cell">
+                                                <div class="summary-title"><?= e(short_text($row['ket'], 95)) ?></div>
+                                                <div class="summary-sub">
+                                                    Kelas <?= e($row['kelas']) ?> · <?= e($row['lokasi']) ?> · <?= e($row['current_kategori'] ?: 'Belum dipilih') ?>
+                                                </div>
                                             </td>
                                             <td>
                                                 <span class="badge-soft <?= e($meta['class']) ?>">
@@ -691,7 +543,7 @@ body{
                                                 </span>
                                             </td>
                                             <td>
-                                                <a href="admin.php?id=<?= (int)$row['id_pelaporan'] ?>#kelola" class="btn btn-outline-primary btn-sm w-100">
+                                                <a href="admin.php?id=<?= (int) $row['id_pelaporan'] ?>#kelola" class="btn btn-outline-primary btn-sm w-100">
                                                     Kelola
                                                 </a>
                                             </td>
@@ -699,9 +551,7 @@ body{
                                     <?php endwhile; ?>
                                 <?php else: ?>
                                     <tr>
-                                        <td colspan="9" class="text-center py-5 text-muted">
-                                            Belum ada data aspirasi.
-                                        </td>
+                                        <td colspan="6" class="text-center py-5 text-muted">Belum ada data pengaduan.</td>
                                     </tr>
                                 <?php endif; ?>
                             </tbody>
@@ -715,10 +565,8 @@ body{
             <div class="inline-card">
                 <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
                     <div>
-                        <div class="inline-title">Kelola Aspirasi</div>
-                        <div class="section-subtitle">
-                            Pilih kategori, ubah status, dan isi feedback untuk laporan yang dipilih.
-                        </div>
+                        <div class="inline-title">Kelola Pengaduan</div>
+                        <div class="section-subtitle">Pilih kategori, ubah status, dan isi feedback untuk pengaduan yang dipilih.</div>
                     </div>
                     <div class="badge-soft badge-primary-soft">
                         <i class="bi bi-sliders"></i>
@@ -729,10 +577,10 @@ body{
                 <?php if ($selected): ?>
                     <?php $selected_meta = status_meta($selected['status'] ?? 'Menunggu'); ?>
 
-                    <div class="mono-chip mb-3">
-                        <i class="bi bi-journal-text"></i>
-                        Laporan terpilih #<?= (int)$selected['id_pelaporan'] ?>
-                    </div>
+               <div class="mono-chip mb-3">
+    <i class="bi bi-person-badge"></i>
+    NIS: <?= e($selected['nis']) ?>
+</div>
 
                     <div class="detail-list">
                         <div class="detail-row">
@@ -748,7 +596,7 @@ body{
                             <div class="detail-value"><?= e($selected['lokasi']) ?></div>
                         </div>
                         <div class="detail-row">
-                            <div class="detail-label">Isi</div>
+                            <div class="detail-label">Isi Pengaduan</div>
                             <div class="detail-value"><?= e($selected['ket']) ?></div>
                         </div>
                         <div class="detail-row">
@@ -768,15 +616,14 @@ body{
                     <hr class="my-4">
 
                     <form method="POST">
-                        <input type="hidden" name="id_pelaporan" value="<?= (int)$selected['id_pelaporan'] ?>">
+                        <input type="hidden" name="id_pelaporan" value="<?= (int) $selected['id_pelaporan'] ?>">
 
                         <div class="mb-3">
                             <label class="form-label">Kategori</label>
                             <select name="id_kategori" class="form-select" required>
                                 <option value="">Pilih kategori</option>
                                 <?php foreach ($kategori_options as $kat): ?>
-                                    <option value="<?= (int)$kat['id_kategori'] ?>"
-                                        <?= (int)$selected['current_id_kategori'] === (int)$kat['id_kategori'] ? 'selected' : '' ?>>
+                                    <option value="<?= (int) $kat['id_kategori'] ?>" <?= (int) $selected['current_id_kategori'] === (int) $kat['id_kategori'] ? 'selected' : '' ?>>
                                         <?= e($kat['ket_kategori']) ?>
                                     </option>
                                 <?php endforeach; ?>
@@ -806,10 +653,8 @@ body{
                 <?php else: ?>
                     <div class="empty-panel">
                         <i class="bi bi-arrow-left-circle fs-1 d-block mb-3 text-primary"></i>
-                        <div class="fw-bold mb-2">Pilih satu laporan dari daftar</div>
-                        <div class="small">
-                            Klik tombol <b>Kelola</b> pada tabel sebelah kiri untuk membuka detail laporan di panel ini.
-                        </div>
+                        <div class="fw-bold mb-2">Pilih satu pengaduan dari daftar</div>
+                        <div class="small">Klik tombol <b>Kelola</b> pada tabel sebelah kiri untuk membuka detail pengaduan di panel ini.</div>
                     </div>
                 <?php endif; ?>
             </div>
@@ -817,5 +662,38 @@ body{
     </div>
 </div>
 
+<script>
+(function () {
+    const input = document.getElementById('searchPengaduan');
+    const rows = Array.from(document.querySelectorAll('.complaint-row'));
+    const tbody = document.getElementById('pengaduanRows');
+
+    if (!input || !rows.length || !tbody) return;
+
+    input.addEventListener('input', function () {
+        const q = this.value.trim().toLowerCase();
+        let visible = 0;
+
+        rows.forEach(row => {
+            const text = row.getAttribute('data-search') || '';
+            const show = text.includes(q);
+            row.style.display = show ? '' : 'none';
+            if (show) visible++;
+        });
+
+        let emptyRow = document.getElementById('noMatchRow');
+        if (visible === 0) {
+            if (!emptyRow) {
+                emptyRow = document.createElement('tr');
+                emptyRow.id = 'noMatchRow';
+                emptyRow.innerHTML = '<td colspan="6" class="text-center py-5 text-muted">Tidak ada data yang cocok.</td>';
+                tbody.appendChild(emptyRow);
+            }
+        } else if (emptyRow) {
+            emptyRow.remove();
+        }
+    });
+})();
+</script>
 </body>
 </html>
