@@ -50,10 +50,17 @@ if (!function_exists('short_text')) {
     }
 }
 
-$admin_name  = $_SESSION['user_id'];
-$success     = '';
-$error       = '';
-$selected_id = (int) ($_GET['id'] ?? 0);
+$admin_name   = $_SESSION['user_id'];
+$success      = '';
+$error        = '';
+$selected_id  = (int) ($_GET['id'] ?? 0);
+$filter_status = trim($_GET['status'] ?? '');
+
+$allowed_status = ['Menunggu', 'Proses', 'Selesai'];
+
+if ($filter_status !== '' && !in_array($filter_status, $allowed_status, true)) {
+    $filter_status = '';
+}
 
 if (isset($_GET['success'])) {
     $success = 'Respon berhasil disimpan.';
@@ -70,8 +77,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_respon'])) {
     $status       = trim($_POST['status'] ?? 'Menunggu');
     $feedback     = trim($_POST['feedback'] ?? '');
 
-    $allowed_status = ['Menunggu', 'Proses', 'Selesai'];
-
     if ($id_pelaporan <= 0) {
         $error = 'Data laporan tidak valid.';
     } elseif ($id_kategori <= 0) {
@@ -80,28 +85,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_respon'])) {
         $error = 'Status tidak valid.';
     } else {
         $cek = $conn->prepare('SELECT id_aspirasi FROM aspirasi WHERE id_pelaporan = ?');
-        $cek->bind_param('i', $id_pelaporan);
-        $cek->execute();
-        $hasil = $cek->get_result();
-
-        if ($hasil && $hasil->num_rows > 0) {
-            $stmt = $conn->prepare('UPDATE aspirasi SET id_kategori = ?, status = ?, feedback = ? WHERE id_pelaporan = ?');
-            $stmt->bind_param('issi', $id_kategori, $status, $feedback, $id_pelaporan);
+        if (!$cek) {
+            $error = 'Gagal menyiapkan pengecekan data.';
         } else {
-            $stmt = $conn->prepare('INSERT INTO aspirasi (id_pelaporan, id_kategori, status, feedback) VALUES (?, ?, ?, ?)');
-            $stmt->bind_param('iiss', $id_pelaporan, $id_kategori, $status, $feedback);
-        }
+            $cek->bind_param('i', $id_pelaporan);
+            $cek->execute();
+            $hasil = $cek->get_result();
 
-        if ($stmt->execute()) {
-            $stmt->close();
+            if ($hasil && $hasil->num_rows > 0) {
+                $stmt = $conn->prepare('UPDATE aspirasi SET id_kategori = ?, status = ?, feedback = ? WHERE id_pelaporan = ?');
+                if (!$stmt) {
+                    $error = 'Gagal menyiapkan update data.';
+                } else {
+                    $stmt->bind_param('issi', $id_kategori, $status, $feedback, $id_pelaporan);
+                }
+            } else {
+                $stmt = $conn->prepare('INSERT INTO aspirasi (id_pelaporan, id_kategori, status, feedback) VALUES (?, ?, ?, ?)');
+                if (!$stmt) {
+                    $error = 'Gagal menyiapkan insert data.';
+                } else {
+                    $stmt->bind_param('iiss', $id_pelaporan, $id_kategori, $status, $feedback);
+                }
+            }
+
+            if (empty($error) && isset($stmt) && $stmt->execute()) {
+                $stmt->close();
+                $cek->close();
+                header('Location: admin.php?id=' . $id_pelaporan . '&success=1');
+                exit();
+            }
+
+            if (isset($stmt) && $stmt instanceof mysqli_stmt) {
+                $stmt->close();
+            }
             $cek->close();
-            header('Location: admin.php?id=' . $id_pelaporan . '&success=1');
-            exit();
-        }
 
-        $error = 'Gagal menyimpan respon.';
-        $stmt->close();
-        $cek->close();
+            if ($error === '') {
+                $error = 'Gagal menyimpan respon.';
+            }
+        }
     }
 }
 
@@ -140,10 +162,35 @@ $list_sql = "
     INNER JOIN siswa s ON ia.nis = s.nis
     LEFT JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan
     LEFT JOIN kategori k ON a.id_kategori = k.id_kategori
-    ORDER BY ia.id_pelaporan DESC
+    WHERE 1=1
 ";
 
-$list_result = $conn->query($list_sql);
+$list_params = [];
+$list_types = '';
+
+if ($filter_status !== '') {
+    $list_sql .= " AND COALESCE(a.status, 'Menunggu') = ?";
+    $list_params[] = $filter_status;
+    $list_types .= 's';
+}
+
+$list_sql .= " ORDER BY ia.id_pelaporan DESC";
+
+$list_stmt = $conn->prepare($list_sql);
+if (!$list_stmt) {
+    die('Gagal mengambil data daftar pengaduan.');
+}
+
+if (!empty($list_params)) {
+    $bind = [$list_types];
+    foreach ($list_params as $key => $value) {
+        $bind[] = &$list_params[$key];
+    }
+    call_user_func_array([$list_stmt, 'bind_param'], $bind);
+}
+
+$list_stmt->execute();
+$list_result = $list_stmt->get_result();
 if (!$list_result) {
     die('Gagal mengambil data daftar pengaduan.');
 }
@@ -175,10 +222,12 @@ if ($selected_id > 0) {
         WHERE ia.id_pelaporan = ?
         LIMIT 1
     ");
-    $stmt_selected->bind_param('i', $selected_id);
-    $stmt_selected->execute();
-    $selected = $stmt_selected->get_result()->fetch_assoc();
-    $stmt_selected->close();
+    if ($stmt_selected) {
+        $stmt_selected->bind_param('i', $selected_id);
+        $stmt_selected->execute();
+        $selected = $stmt_selected->get_result()->fetch_assoc();
+        $stmt_selected->close();
+    }
 }
 
 /*
@@ -187,9 +236,27 @@ if ($selected_id > 0) {
 |--------------------------------------------------------------------------
 */
 $total_laporan  = fetch_single_int($conn, 'SELECT COUNT(*) FROM input_aspirasi');
-$total_menunggu = fetch_single_int($conn, "SELECT COUNT(*) FROM input_aspirasi ia LEFT JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan WHERE COALESCE(a.status, 'Menunggu') = 'Menunggu'");
-$total_proses   = fetch_single_int($conn, "SELECT COUNT(*) FROM input_aspirasi ia INNER JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan WHERE a.status = 'Proses'");
-$total_selesai  = fetch_single_int($conn, "SELECT COUNT(*) FROM input_aspirasi ia INNER JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan WHERE a.status = 'Selesai'");
+$total_menunggu = fetch_single_int(
+    $conn,
+    "SELECT COUNT(*) 
+     FROM input_aspirasi ia 
+     LEFT JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan 
+     WHERE COALESCE(a.status, 'Menunggu') = 'Menunggu'"
+);
+$total_proses   = fetch_single_int(
+    $conn,
+    "SELECT COUNT(*) 
+     FROM input_aspirasi ia 
+     INNER JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan 
+     WHERE a.status = 'Proses'"
+);
+$total_selesai  = fetch_single_int(
+    $conn,
+    "SELECT COUNT(*) 
+     FROM input_aspirasi ia 
+     INNER JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan 
+     WHERE a.status = 'Selesai'"
+);
 
 setlocale(LC_TIME, 'id_ID.utf8', 'id_ID', 'indonesian');
 ?>
@@ -222,9 +289,9 @@ html{scroll-behavior:smooth}
 body{
     font-family:'Inter',sans-serif;
     color:var(--text);
-    background:
-        linear-gradient(rgba(244,247,251,.88), rgba(244,247,251,.88)),
-        url('assets/bg-sekolah.jpg') center center / cover fixed no-repeat;
+background:
+    linear-gradient(rgba(244,247,251,.9), rgba(244,247,251,.9)),
+    url('assets/bg-sekolah.jpg') center center / cover no-repeat;
 }
 body::before{
     content:'';
@@ -526,10 +593,31 @@ body::before{
                 </div>
 
                 <div class="toolbar">
-                    <div class="search-box">
-                        <i class="bi bi-search"></i>
-                        <input id="searchPengaduan" type="text" class="form-control" placeholder="Cari NIS, isi, kelas, lokasi, kategori, status...">
-                    </div>
+                    <form method="GET" class="d-flex gap-2 flex-wrap align-items-center w-100">
+                        <?php if ($selected_id > 0): ?>
+                            <input type="hidden" name="id" value="<?= (int) $selected_id ?>">
+                        <?php endif; ?>
+
+                        <div class="search-box flex-grow-1">
+                            <i class="bi bi-search"></i>
+                            <input id="searchPengaduan" type="text" class="form-control" placeholder="Cari NIS, isi, kelas, lokasi, kategori, status...">
+                        </div>
+
+                        <select name="status" class="form-select" style="max-width:180px">
+                            <option value="">Semua Status</option>
+                            <option value="Menunggu" <?= $filter_status === 'Menunggu' ? 'selected' : '' ?>>Menunggu</option>
+                            <option value="Proses" <?= $filter_status === 'Proses' ? 'selected' : '' ?>>Proses</option>
+                            <option value="Selesai" <?= $filter_status === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
+                        </select>
+
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-funnel me-1"></i>Filter
+                        </button>
+
+                        <a href="admin.php<?= $selected_id > 0 ? '?id=' . (int)$selected_id : '' ?>" class="btn btn-outline-primary">
+                            Reset
+                        </a>
+                    </form>
                 </div>
 
                 <div class="table-wrap">
