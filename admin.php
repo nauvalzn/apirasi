@@ -49,6 +49,38 @@ if (!function_exists('short_text')) {
         return strlen($text) > $length ? substr($text, 0, $length) . '...' : $text;
     }
 }
+if (!function_exists('time_ago')) {
+    function time_ago(string $datetime): string
+    {
+        $time = strtotime($datetime);
+        if (!$time) {
+            return '-';
+        }
+
+        $diff = time() - $time;
+
+        if ($diff < 60) {
+            return 'Baru saja';
+        }
+
+        if ($diff < 3600) {
+            $menit = floor($diff / 60);
+            return $menit . ' menit lalu';
+        }
+
+        if ($diff < 86400) {
+            $jam = floor($diff / 3600);
+            return $jam . ' jam lalu';
+        }
+
+        if ($diff < 604800) {
+            $hari = floor($diff / 86400);
+            return $hari . ' hari lalu';
+        }
+
+        return date('d M Y', $time);
+    }
+}
 
 $admin_name   = $_SESSION['user_id'];
 $success      = '';
@@ -284,6 +316,29 @@ setlocale(LC_TIME, 'id_ID.utf8', 'id_ID', 'indonesian');
     --warning-soft:#fffbeb;
     --shadow:0 10px 24px rgba(15,23,42,.06);
     --shadow-hover:0 14px 28px rgba(15,23,42,.08);
+}
+.summary-title{
+    font-weight:800;
+    line-height:1.5;
+    margin-bottom:6px;
+}
+
+.summary-meta{
+    display:flex;
+    gap:8px;
+}
+
+.meta-item{
+    display:inline-flex;
+    align-items:center;
+    gap:6px;
+    background:#f8fafc;
+    border:1px solid #eef2f7;
+    padding:6px 10px;
+    border-radius:999px;
+    font-size:.8rem;
+    color:#475569;
+    font-weight:600;
 }
 
 *{box-sizing:border-box}
@@ -876,7 +931,7 @@ body::before{
 
                         <div class="search-box flex-grow-1">
                             <i class="bi bi-search"></i>
-                            <input id="searchPengaduan" type="text" class="form-control" placeholder="Cari NIS, isi, kelas, lokasi, kategori, status...">
+                            <input id="searchPengaduan" type="text" class="form-control" placeholder="Cari NIS, isi pengaduan, atau lokasi...">
                         </div>
 
                         <select name="status" class="form-select" style="max-width:180px">
@@ -904,7 +959,7 @@ body::before{
                                     <th>No</th>
                                     <th>Tanggal</th>
                                     <th>NIS</th>
-                                    <th>Ringkasan</th>
+                                    <th>Isi Pengaduan</th>
                                     <th>Status</th>
                                     <th>Aksi</th>
                                 </tr>
@@ -915,14 +970,11 @@ body::before{
                                     <?php while ($row = $list_result->fetch_assoc()): ?>
                                         <?php $meta = status_meta($row['status'] ?? 'Menunggu'); ?>
                                         <?php
-                                            $search_text = strtolower(trim(
-                                                ($row['nis'] ?? '') . ' ' .
-                                                ($row['kelas'] ?? '') . ' ' .
-                                                ($row['lokasi'] ?? '') . ' ' .
-                                                ($row['ket'] ?? '') . ' ' .
-                                                ($row['current_kategori'] ?? '') . ' ' .
-                                                ($row['status'] ?? '')
-                                            ));
+$search_text = strtolower(trim(
+    ($row['nis'] ?? '') . ' ' .
+    ($row['lokasi'] ?? '') . ' ' .
+    ($row['ket'] ?? '')
+));
                                         ?>
                                         <tr class="complaint-row <?= $selected_id === (int) $row['id_pelaporan'] ? 'row-selected table-primary' : '' ?>" data-search="<?= e($search_text) ?>">
                                             <td class="fw-bold"><?= $no++ ?></td>
@@ -935,12 +987,16 @@ body::before{
                                                     <i class="bi bi-person-badge me-1"></i><?= e($row['nis']) ?>
                                                 </span>
                                             </td>
-                                            <td class="summary-cell">
-                                                <div class="summary-title"><?= e(short_text($row['ket'], 95)) ?></div>
-                                                <div class="summary-sub">
-                                                    Kelas <?= e($row['kelas']) ?> · <?= e($row['lokasi']) ?> · <?= e($row['current_kategori'] ?: 'Belum dipilih') ?>
-                                                </div>
-                                            </td>
+<td class="summary-cell">
+    <div class="summary-title"><?= e(short_text($row['ket'], 90)) ?></div>
+
+    <div class="summary-meta">
+        <span class="meta-item">
+            <i class="bi bi-geo-alt"></i>
+            <?= e($row['lokasi']) ?>
+        </span>
+    </div>
+</td>
                                             <td>
                                                 <span class="badge-soft <?= e($meta['class']) ?>">
                                                     <i class="bi <?= e($meta['icon']) ?>"></i><?= e($meta['label']) ?>
