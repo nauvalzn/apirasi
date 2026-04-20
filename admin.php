@@ -886,7 +886,7 @@ body::before{
                     Kelola pengaduan sekolah dengan cepat dan rapi.
                 </h1>
                 <p class="section-subtitle fs-6 mb-0">
-                    Klik <b>Kelola</b> pada salah satu data untuk membuka detail di panel kanan, lalu pilih kategori, ubah status, dan isi feedback tanpa berpindah halaman.
+                    Klik <b>Kelola</b> pada salah satu data untuk membuka detail di panel kanan, lalu pilih kategori, ubah status, dan isi Tanggapan tanpa berpindah halaman.
                 </p>
             </div>
             <div class="col-lg-4">
@@ -1064,7 +1064,7 @@ $search_text = strtolower(trim(
                 <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
                     <div>
                         <div class="inline-title">Kelola Pengaduan</div>
-                        <div class="section-subtitle">Pilih kategori, ubah status, dan isi feedback untuk pengaduan yang dipilih.</div>
+                        <div class="section-subtitle">Pilih kategori, ubah status, dan isi tanggapan untuk pengaduan yang dipilih.</div>
                     </div>
                     <div class="badge-soft badge-primary-soft">
                         <i class="bi bi-sliders"></i>
@@ -1165,7 +1165,7 @@ $search_text = strtolower(trim(
                         </div>
 
                         <div class="mb-4">
-                            <label class="form-label">Feedback</label>
+                            <label class="form-label">Tanggapan</label>
                             <textarea name="feedback" class="form-control" rows="5" placeholder="Tulis umpan balik untuk siswa..."><?= e($selected['feedback'] ?? '') ?></textarea>
                         </div>
 
