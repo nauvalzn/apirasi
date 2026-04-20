@@ -12,27 +12,57 @@ $kelas = (string)($_SESSION['kelas'] ?? '');
 $success = flash_get('success');
 $error = flash_get('error');
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kirim_aspirasi'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kirim_pengaduan'])) {
     $lokasi = trim((string)($_POST['lokasi'] ?? ''));
     $ket = trim((string)($_POST['ket'] ?? ''));
+    $foto = null;
 
     if ($lokasi === '') {
         $error = 'Lokasi tidak boleh kosong.';
     } elseif ($ket === '') {
         $error = 'Isi aspirasi tidak boleh kosong.';
     } else {
-        $stmt = $conn->prepare('INSERT INTO input_aspirasi (nis, lokasi, ket) VALUES (?, ?, ?)');
-        if ($stmt) {
-            $stmt->bind_param('iss', $nis, $lokasi, $ket);
-            if ($stmt->execute()) {
-                flash_set('success', 'Aspirasi berhasil dikirim.');
-                header('Location: index.php');
-                exit();
+        if (isset($_FILES['foto']) && ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+            if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
+                $error = 'Gagal mengunggah gambar.';
+            } elseif ($_FILES['foto']['size'] > 2 * 1024 * 1024) {
+                $error = 'Ukuran gambar maksimal 2MB.';
+            } else {
+                $imageInfo = @getimagesize($_FILES['foto']['tmp_name']);
+                $allowedMime = ['image/jpeg', 'image/png'];
+
+                if ($imageInfo === false || !in_array(($imageInfo['mime'] ?? ''), $allowedMime, true)) {
+                    $error = 'Format gambar harus JPG atau PNG.';
+                } else {
+                    $ext = (($imageInfo['mime'] ?? '') === 'image/png') ? 'png' : 'jpg';
+                    $foto = 'foto_' . date('Ymd_His') . '_' . bin2hex(random_bytes(4)) . '.' . $ext;
+
+                    if (!is_dir('uploads')) {
+                        mkdir('uploads', 0755, true);
+                    }
+
+                    if (!move_uploaded_file($_FILES['foto']['tmp_name'], 'uploads/' . $foto)) {
+                        $error = 'Gagal menyimpan gambar.';
+                        $foto = null;
+                    }
+                }
             }
-            $error = 'Gagal mengirim aspirasi.';
-            $stmt->close();
-        } else {
-            $error = 'Terjadi kesalahan sistem.';
+        }
+
+        if ($error === '' || $error === null) {
+            $stmt = $conn->prepare('INSERT INTO input_aspirasi (nis, lokasi, ket, foto) VALUES (?, ?, ?, ?)');
+            if ($stmt) {
+                $stmt->bind_param('isss', $nis, $lokasi, $ket, $foto);
+                if ($stmt->execute()) {
+                    flash_set('success', 'Aspirasi berhasil dikirim.');
+                    header('Location: index.php');
+                    exit();
+                }
+                $error = 'Gagal mengirim aspirasi.';
+                $stmt->close();
+            } else {
+                $error = 'Terjadi kesalahan sistem.';
+            }
         }
     }
 }
@@ -184,14 +214,21 @@ foreach ($data as $row) {
                     <div class="alert alert-danger"><i class="bi bi-exclamation-triangle-fill me-2"></i><?= e($error) ?></div>
                 <?php endif; ?>
 
-                <form method="POST" autocomplete="off">
+                <form method="POST" enctype="multipart/form-data" autocomplete="off">
                     <div class="mb-3">
                         <label class="form-label">Lokasi Kejadian / Ruangan</label>
                         <input type="text" name="lokasi" class="form-control" placeholder="Contoh: Lab Komputer 2" value="<?= e($_POST['lokasi'] ?? '') ?>" required>
                     </div>
-                    <div class="mb-4">
+                    <div class="mb-3">
                         <label class="form-label">Isi Pengaduan</label>
                         <textarea name="ket" class="form-control" rows="5" placeholder="Ceritakan masalah atau masukan yang ingin disampaikan..." required><?= e($_POST['ket'] ?? '') ?></textarea>
+                    </div>
+                    <div class="mb-4">
+                        <label class="form-label">Upload Gambar (Opsional)</label>
+                        <input type="file" name="foto" class="form-control" accept="image/jpeg,image/png" onchange="previewImage(event)">
+                        <div class="mt-3">
+                            <img id="preview" src="#" alt="Preview" style="display:none; max-width:100%; border-radius:10px;">
+                        </div>
                     </div>
                     <button type="submit" name="kirim_pengaduan" class="btn btn-primary w-100 py-3">
                         <i class="bi bi-send me-2"></i>Kirim Pengaduan
@@ -304,5 +341,24 @@ foreach ($data as $row) {
         </div>
     </div>
 </div>
+
+<script>
+function previewImage(event) {
+    const input = event.target;
+    const preview = document.getElementById('preview');
+
+    if (input.files && input.files[0]) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            preview.src = e.target.result;
+            preview.style.display = 'block';
+        };
+        reader.readAsDataURL(input.files[0]);
+    } else {
+        preview.src = '#';
+        preview.style.display = 'none';
+    }
+}
+</script>
 </body>
 </html>

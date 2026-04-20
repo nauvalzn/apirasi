@@ -129,6 +129,7 @@ $list_sql = "
         ia.nis,
         ia.lokasi,
         ia.ket,
+        ia.foto,
         ia.created_at,
         s.kelas,
         COALESCE(a.id_kategori, 0) AS current_id_kategori,
@@ -160,6 +161,7 @@ if ($selected_id > 0) {
             ia.nis,
             ia.lokasi,
             ia.ket,
+            ia.foto,
             ia.created_at,
             s.kelas,
             COALESCE(a.id_kategori, 0) AS current_id_kategori,
@@ -221,9 +223,16 @@ body{
     font-family:'Inter',sans-serif;
     color:var(--text);
     background:
-        radial-gradient(circle at top left, rgba(37,99,235,.10), transparent 28%),
-        radial-gradient(circle at bottom right, rgba(16,185,129,.08), transparent 26%),
-        var(--bg);
+        linear-gradient(rgba(244,247,251,.88), rgba(244,247,251,.88)),
+        url('assets/bg-sekolah.jpg') center center / cover fixed no-repeat;
+}
+body::before{
+    content:'';
+    position:fixed;
+    inset:0;
+    background:rgba(255,255,255,.18);
+    pointer-events:none;
+    z-index:-1;
 }
 .navbar-soft{
     background:rgba(255,255,255,.82);
@@ -361,6 +370,37 @@ body{
 .row-selected{
     outline:2px solid rgba(37,99,235,.08);
     background:rgba(239,246,255,.35);
+}
+.zoom-thumb{
+    cursor:pointer;
+    max-width:100%;
+    border-radius:12px;
+    border:1px solid #e2e8f0;
+    transition:transform .2s ease, box-shadow .2s ease;
+}
+.zoom-thumb:hover{
+    transform:scale(1.01);
+    box-shadow:0 10px 24px rgba(15,23,42,.12);
+}
+.modal-content{
+    border:0;
+    border-radius:24px;
+    overflow:hidden;
+}
+.modal-header{
+    border-bottom:1px solid #eef2f7;
+}
+.modal-body{
+    background:#f8fafc;
+}
+.zoom-image{
+    width:100%;
+    height:auto;
+    max-height:75vh;
+    object-fit:contain;
+    border-radius:18px;
+    background:#fff;
+    box-shadow:0 12px 30px rgba(15,23,42,.10);
 }
 @media (max-width: 1199px){.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width: 991px){.inline-card{position:static}}
@@ -577,10 +617,10 @@ body{
                 <?php if ($selected): ?>
                     <?php $selected_meta = status_meta($selected['status'] ?? 'Menunggu'); ?>
 
-               <div class="mono-chip mb-3">
-    <i class="bi bi-person-badge"></i>
-    NIS: <?= e($selected['nis']) ?>
-</div>
+                    <div class="mono-chip mb-3">
+                        <i class="bi bi-person-badge"></i>
+                        NIS: <?= e($selected['nis']) ?>
+                    </div>
 
                     <div class="detail-list">
                         <div class="detail-row">
@@ -598,6 +638,31 @@ body{
                         <div class="detail-row">
                             <div class="detail-label">Isi Pengaduan</div>
                             <div class="detail-value"><?= e($selected['ket']) ?></div>
+                        </div>
+                        <div class="detail-row">
+                            <div class="detail-label">Gambar</div>
+                            <div class="detail-value">
+                                <?php if (!empty($selected['foto'])): ?>
+                                    <button
+                                        type="button"
+                                        class="btn p-0 border-0 bg-transparent"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#fotoModal"
+                                        data-foto-src="uploads/<?= e($selected['foto']) ?>"
+                                        data-foto-title="Foto Pengaduan NIS <?= e($selected['nis']) ?>"
+                                    >
+                                        <img
+                                            src="uploads/<?= e($selected['foto']) ?>"
+                                            alt="Foto Pengaduan"
+                                            class="zoom-thumb"
+                                            style="max-width:100%; margin-top:6px;"
+                                        >
+                                    </button>
+                                    <div class="small text-muted mt-2">Klik gambar untuk memperbesar.</div>
+                                <?php else: ?>
+                                    <span class="text-muted">Tidak ada gambar</span>
+                                <?php endif; ?>
+                            </div>
                         </div>
                         <div class="detail-row">
                             <div class="detail-label">Kategori saat ini</div>
@@ -662,6 +727,23 @@ body{
     </div>
 </div>
 
+<?php if ($selected && !empty($selected['foto'])): ?>
+<div class="modal fade" id="fotoModal" tabindex="-1" aria-labelledby="fotoModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title fw-bold" id="fotoModalLabel">Foto Pengaduan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+            <div class="modal-body">
+                <img src="uploads/<?= e($selected['foto']) ?>" alt="Foto Pengaduan" class="zoom-image">
+            </div>
+        </div>
+    </div>
+</div>
+<?php endif; ?>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script>
 (function () {
     const input = document.getElementById('searchPengaduan');
@@ -693,6 +775,23 @@ body{
             emptyRow.remove();
         }
     });
+
+    const fotoModal = document.getElementById('fotoModal');
+    if (fotoModal) {
+        fotoModal.addEventListener('show.bs.modal', function (event) {
+            const trigger = event.relatedTarget;
+            if (!trigger) return;
+
+            const src = trigger.getAttribute('data-foto-src') || '';
+            const title = trigger.getAttribute('data-foto-title') || 'Foto Pengaduan';
+
+            const modalTitle = fotoModal.querySelector('.modal-title');
+            const modalImg = fotoModal.querySelector('.zoom-image');
+
+            if (modalTitle) modalTitle.textContent = title;
+            if (modalImg && src) modalImg.setAttribute('src', src);
+        });
+    }
 })();
 </script>
 </body>
