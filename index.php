@@ -35,12 +35,15 @@ $error = flash_get('error');
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kirim_pengaduan'])) {
     $lokasi = trim((string) ($_POST['lokasi'] ?? ''));
     $ket = trim((string) ($_POST['ket'] ?? ''));
-    $foto = null;
+    $id_kategori = (int) ($_POST['id_kategori'] ?? 0); // ✅ TAMBAHAN PENTING
 
-    if ($lokasi === '') {
-        $error = 'Lokasi tidak boleh kosong.';
-    } elseif ($ket === '') {
-        $error = 'Isi aspirasi tidak boleh kosong.';
+    $foto = null;
+if ($lokasi === '') {
+    $error = 'Lokasi tidak boleh kosong.';
+} elseif ($ket === '') {
+    $error = 'Isi aspirasi tidak boleh kosong.';
+} elseif ($id_kategori <= 0) {
+    $error = 'Kategori wajib dipilih.';
     } else {
         if (isset($_FILES['foto']) && ($_FILES['foto']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
             if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
@@ -50,6 +53,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kirim_pengaduan'])) {
             } else {
                 $imageInfo = @getimagesize($_FILES['foto']['tmp_name']);
                 $allowedMime = ['image/jpeg', 'image/png'];
+                
 
                 if ($imageInfo === false || !in_array(($imageInfo['mime'] ?? ''), $allowedMime, true)) {
                     $error = 'Format gambar harus JPG atau PNG.';
@@ -70,10 +74,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kirim_pengaduan'])) {
         }
 
         if ($error === '' || $error === null) {
-            $stmt = $conn->prepare('INSERT INTO input_aspirasi (nis, lokasi, ket, foto) VALUES (?, ?, ?, ?)');
-            if ($stmt) {
-                $stmt->bind_param('isss', $nis, $lokasi, $ket, $foto);
-                if ($stmt->execute()) {
+$stmt = $conn->prepare('INSERT INTO input_aspirasi (nis, lokasi, ket, foto) VALUES (?, ?, ?, ?)');
+if ($stmt) {
+$stmt->bind_param('isss', $nis, $lokasi, $ket, $foto);                if ($stmt->execute()) {
                     flash_set('success', 'Aspirasi berhasil dikirim.');
                     header('Location: index.php');
                     exit();
@@ -85,10 +88,32 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['kirim_pengaduan'])) {
             }
         }
     }
+}   
+
+$stmt = $conn->prepare("
+    SELECT
+        ia.id_pelaporan,
+        ia.nis,
+        ia.lokasi,
+        ia.ket,
+        ia.created_at,
+        s.kelas,
+        a.status,
+        a.feedback,
+        k.ket_kategori
+    FROM input_aspirasi ia
+    JOIN siswa s ON ia.nis = s.nis
+    LEFT JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan
+LEFT JOIN kategori k ON a.id_kategori = k.id_kategori    WHERE ia.nis = ?
+    ORDER BY ia.id_pelaporan DESC
+");$kategori_options = [];
+$kat_res = $conn->query("SELECT id_kategori, ket_kategori FROM kategori ORDER BY ket_kategori ASC");
+
+if ($kat_res) {
+    while ($row = $kat_res->fetch_assoc()) {
+        $kategori_options[] = $row;
+    }
 }
-
-$stmt = $conn->prepare("\n    SELECT\n        ia.id_pelaporan,\n        ia.nis,\n        ia.lokasi,\n        ia.ket,\n        ia.created_at,\n        s.kelas,\n        a.status,\n        a.feedback,\n        k.ket_kategori\n    FROM input_aspirasi ia\n    JOIN siswa s ON ia.nis = s.nis\n    LEFT JOIN aspirasi a ON ia.id_pelaporan = a.id_pelaporan\n    LEFT JOIN kategori k ON a.id_kategori = k.id_kategori\n    WHERE ia.nis = ?\n    ORDER BY ia.id_pelaporan DESC\n");
-
 $data = [];
 if ($stmt) {
     $stmt->bind_param('i', $nis);
@@ -115,6 +140,7 @@ foreach ($data as $row) {
     }
 }
 ?>
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -547,6 +573,17 @@ foreach ($data as $row) {
                         <label class="form-label">Isi Pengaduan</label>
                         <textarea name="ket" class="form-control" rows="5" placeholder="Ceritakan masalah atau masukan yang ingin disampaikan..." required><?= e($_POST['ket'] ?? '') ?></textarea>
                     </div>
+                    <div class="mb-3">
+    <label class="form-label">Kategori</label>
+    <select name="id_kategori" class="form-select" required>
+        <option value="">Pilih kategori</option>
+        <?php foreach ($kategori_options as $kat): ?>
+            <option value="<?= (int)$kat['id_kategori'] ?>" <?= ((int)($_POST['id_kategori'] ?? 0) === (int)$kat['id_kategori']) ? 'selected' : '' ?>>
+                <?= e($kat['ket_kategori']) ?>
+            </option>
+        <?php endforeach; ?>
+    </select>
+</div>
                     <div class="mb-4">
                         <label class="form-label">Upload Gambar (Opsional)</label>
                         <input type="file" name="foto" class="form-control" accept="image/jpeg,image/png" onchange="previewImage(event)">
