@@ -158,7 +158,45 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['simpan_respon'])) {
         }
     }
 }
+/*
+|--------------------------------------------------------------------------
+| HAPUS PENGADUAN
+|--------------------------------------------------------------------------
+*/
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['hapus_pengaduan'])) {
+    $id_pelaporan = (int) ($_POST['id_pelaporan'] ?? 0);
 
+    if ($id_pelaporan <= 0) {
+        $error = 'Data laporan tidak valid.';
+    } else {
+        $conn->begin_transaction();
+
+        try {
+            $stmt1 = $conn->prepare('DELETE FROM aspirasi WHERE id_pelaporan = ?');
+            if (!$stmt1) {
+                throw new Exception('Gagal menyiapkan hapus respon.');
+            }
+            $stmt1->bind_param('i', $id_pelaporan);
+            $stmt1->execute();
+            $stmt1->close();
+
+            $stmt2 = $conn->prepare('DELETE FROM input_aspirasi WHERE id_pelaporan = ?');
+            if (!$stmt2) {
+                throw new Exception('Gagal menyiapkan hapus pengaduan.');
+            }
+            $stmt2->bind_param('i', $id_pelaporan);
+            $stmt2->execute();
+            $stmt2->close();
+
+            $conn->commit();
+            header('Location: admin.php?success=1');
+            exit();
+        } catch (Throwable $e) {
+            $conn->rollback();
+            $error = 'Gagal menghapus pengaduan.';
+        }
+    }
+}
 /*
 |--------------------------------------------------------------------------
 | DATA KATEGORI
@@ -1131,9 +1169,18 @@ $search_text = strtolower(trim(
                             <textarea name="feedback" class="form-control" rows="5" placeholder="Tulis umpan balik untuk siswa..."><?= e($selected['feedback'] ?? '') ?></textarea>
                         </div>
 
-                        <button type="submit" name="simpan_respon" class="btn btn-primary w-100">
-                            <i class="bi bi-save2 me-2"></i>Simpan Respon
-                        </button>
+<button type="submit" name="simpan_respon" class="btn btn-primary w-100 mb-2">
+    <i class="bi bi-save2 me-2"></i>Simpan Respon
+</button>
+
+<button
+    type="submit"
+    name="hapus_pengaduan"
+    class="btn btn-outline-danger w-100"
+    onclick="return confirm('Yakin ingin menghapus pengaduan ini? Data akan hilang permanen.')"
+>
+    <i class="bi bi-trash me-2"></i>Hapus Pengaduan
+</button>
                     </form>
                 <?php else: ?>
                     <div class="empty-panel">
