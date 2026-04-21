@@ -93,6 +93,23 @@ $allowed_status = ['Menunggu', 'Proses', 'Selesai'];
 if ($filter_status !== '' && !in_array($filter_status, $allowed_status, true)) {
     $filter_status = '';
 }
+$tanggal_awal = trim($_GET['tanggal_awal'] ?? '');
+$tanggal_akhir = trim($_GET['tanggal_akhir'] ?? '');
+
+$valid_date = static function (string $date): bool {
+    return $date === '' || (bool) preg_match('/^\d{4}-\d{2}-\d{2}$/', $date);
+};
+
+if (!$valid_date($tanggal_awal)) {
+    $tanggal_awal = '';
+}
+if (!$valid_date($tanggal_akhir)) {
+    $tanggal_akhir = '';
+}
+
+if ($tanggal_awal !== '' && $tanggal_akhir !== '' && $tanggal_awal > $tanggal_akhir) {
+    [$tanggal_awal, $tanggal_akhir] = [$tanggal_akhir, $tanggal_awal];
+}
 
 if (isset($_GET['success'])) {
     $success = 'Respon berhasil disimpan.';
@@ -243,6 +260,17 @@ if ($filter_status !== '') {
     $list_params[] = $filter_status;
     $list_types .= 's';
 }
+if ($tanggal_awal !== '') {
+    $list_sql .= " AND ia.created_at >= ?";
+    $list_params[] = $tanggal_awal . ' 00:00:00';
+    $list_types .= 's';
+}
+
+if ($tanggal_akhir !== '') {
+    $list_sql .= " AND ia.created_at <= ?";
+    $list_params[] = $tanggal_akhir . ' 23:59:59';
+    $list_types .= 's';
+}
 
 $list_sql .= " ORDER BY ia.id_pelaporan DESC";
 
@@ -341,6 +369,10 @@ setlocale(LC_TIME, 'id_ID.utf8', 'id_ID', 'indonesian');
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/flatpickr.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr/dist/themes/light.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr/dist/l10n/id.js"></script>
 <style>
 :root{
     --bg:#f4f7fb;
@@ -424,12 +456,103 @@ body::before{
     padding:8px;
     box-shadow:0 6px 16px rgba(15,23,42,.08);
 }
+.date-filter-wrap{
+    display:flex;
+    gap:12px;
+    flex-wrap:wrap;
+    align-items:end;
+}
+
+.date-filter-box{
+    min-width:180px;
+    flex:1 1 180px;
+}
+
+.date-filter-label{
+    display:block;
+    margin-bottom:8px;
+    font-size:.8rem;
+    font-weight:800;
+    color:#334155;
+    text-transform:uppercase;
+    letter-spacing:.06em;
+}
+
+.date-input-wrap{
+    position:relative;
+}
+
+.date-input-wrap i{
+    position:absolute;
+    left:14px;
+    top:50%;
+    transform:translateY(-50%);
+    color:#94a3b8;
+    pointer-events:none;
+    z-index:2;
+}
+
+.date-picker{
+    padding-left:42px !important;
+    border-radius:16px !important;
+    background:#fbfdff !important;
+    cursor:pointer;
+}
+
+.flatpickr-calendar{
+    border-radius:18px !important;
+    box-shadow:0 20px 45px rgba(15,23,42,.14) !important;
+    border:1px solid #e2e8f0 !important;
+    overflow:hidden;
+}
 
 .brand-title{
     font-weight:900;
     letter-spacing:-.04em;
     font-size:1rem;
     line-height:1.1;
+}
+@media print {
+    body {
+        background: #fff !important;
+    }
+
+    .navbar-soft,
+    .hero-card,
+    .stat-grid,
+    .toolbar,
+    .inline-card,
+    .alert,
+    .btn,
+    .meta-strip,
+    .search-box,
+    .modal {
+        display: none !important;
+    }
+
+    .col-lg-7 {
+        width: 100% !important;
+        flex: 0 0 100% !important;
+        max-width: 100% !important;
+    }
+
+    .glass-card {
+        border: 0 !important;
+        box-shadow: none !important;
+    }
+
+    .table-wrap {
+        box-shadow: none !important;
+        border: 1px solid #000 !important;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    a[href]:after {
+        content: "" !important;
+    }
 }
 
 .brand-sub{
@@ -967,25 +1090,63 @@ body::before{
                             <input type="hidden" name="id" value="<?= (int) $selected_id ?>">
                         <?php endif; ?>
 
-                        <div class="search-box flex-grow-1">
-                            <i class="bi bi-search"></i>
-                            <input id="searchPengaduan" type="text" class="form-control" placeholder="Cari NIS, isi pengaduan, atau lokasi...">
-                        </div>
+               <div class="search-box flex-grow-1">
+    <i class="bi bi-search"></i>
+    <input id="searchPengaduan" type="text" class="form-control" placeholder="Cari NIS, isi pengaduan, atau lokasi...">
+</div>
+<div class="date-filter-wrap">
+    <div class="date-filter-box">
+        <label class="date-filter-label">Tanggal Awal</label>
+        <div class="date-input-wrap">
+            <i class="bi bi-calendar3"></i>
+            <input
+                type="text"
+                id="tanggal_awal"
+                name="tanggal_awal"
+                class="form-control date-picker"
+                placeholder="Pilih tanggal awal"
+                value="<?= e($tanggal_awal) ?>"
+                autocomplete="off"
+            >
+        </div>
+    </div>
 
-                        <select name="status" class="form-select" style="max-width:180px">
-                            <option value="">Semua Status</option>
-                            <option value="Menunggu" <?= $filter_status === 'Menunggu' ? 'selected' : '' ?>>Menunggu</option>
-                            <option value="Proses" <?= $filter_status === 'Proses' ? 'selected' : '' ?>>Proses</option>
-                            <option value="Selesai" <?= $filter_status === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
-                        </select>
+    <div class="date-filter-box">
+        <label class="date-filter-label">Tanggal Akhir</label>
+        <div class="date-input-wrap">
+            <i class="bi bi-calendar3"></i>
+            <input
+                type="text"
+                id="tanggal_akhir"
+                name="tanggal_akhir"
+                class="form-control date-picker"
+                placeholder="Pilih tanggal akhir"
+                value="<?= e($tanggal_akhir) ?>"
+                autocomplete="off"
+            >
+        </div>
+    </div>
+</div>
 
-                        <button type="submit" class="btn btn-primary">
-                            <i class="bi bi-funnel me-1"></i>Filter
-                        </button>
 
-                        <a href="admin.php<?= $selected_id > 0 ? '?id=' . (int)$selected_id : '' ?>" class="btn btn-outline-primary">
-                            Reset
-                        </a>
+<select name="status" class="form-select" style="max-width:180px">
+    <option value="">Semua Status</option>
+    <option value="Menunggu" <?= $filter_status === 'Menunggu' ? 'selected' : '' ?>>Menunggu</option>
+    <option value="Proses" <?= $filter_status === 'Proses' ? 'selected' : '' ?>>Proses</option>
+    <option value="Selesai" <?= $filter_status === 'Selesai' ? 'selected' : '' ?>>Selesai</option>
+</select>
+
+<button type="submit" class="btn btn-primary">
+    <i class="bi bi-funnel me-1"></i>Filter
+</button>
+
+<button type="button" class="btn btn-outline-dark" onclick="window.print()">
+    <i class="bi bi-printer me-1"></i>Cetak
+</button>
+
+<a href="admin.php<?= $selected_id > 0 ? '?id=' . (int)$selected_id : '' ?>" class="btn btn-outline-primary">
+    Reset
+</a>
                     </form>
                 </div>
 
@@ -999,7 +1160,7 @@ body::before{
                                     <th>NIS</th>
                                     <th>Isi Pengaduan</th>
                                     <th>Status</th>
-                                    <th>Aksi</th>
+                                   <th class="no-print">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody id="pengaduanRows">
@@ -1040,11 +1201,11 @@ $search_text = strtolower(trim(
                                                     <i class="bi <?= e($meta['icon']) ?>"></i><?= e($meta['label']) ?>
                                                 </span>
                                             </td>
-                                            <td>
-                                                <a href="admin.php?id=<?= (int) $row['id_pelaporan'] ?>#kelola" class="btn btn-outline-primary btn-sm w-100">
-                                                    Kelola
-                                                </a>
-                                            </td>
+                                     <td class="no-print">
+    <a href="admin.php?id=<?= (int) $row['id_pelaporan'] ?>#kelola" class="btn btn-outline-primary btn-sm w-100">
+        Kelola
+    </a>
+</td>
                                         </tr>
                                     <?php endwhile; ?>
                                 <?php else: ?>
@@ -1260,6 +1421,29 @@ $search_text = strtolower(trim(
         });
     }
 })();
+</script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    flatpickr("#tanggal_awal", {
+        locale: "id",
+        dateFormat: "Y-m-d",
+        altInput: true,
+        altFormat: "d/m/Y",
+        allowInput: true,
+        disableMobile: true
+    });
+
+    flatpickr("#tanggal_akhir", {
+        locale: "id",
+        dateFormat: "Y-m-d",
+        altInput: true,
+        altFormat: "d/m/Y",
+        allowInput: true,
+        disableMobile: true
+        
+    });
+    
+});
 </script>
 </body>
 </html>
