@@ -515,8 +515,16 @@ body::before{
 @media print {
     body {
         background: #fff !important;
+        font-family: Arial, sans-serif !important;
+        color: #000 !important;
     }
 
+    /* Tampilkan header print */
+    .print-header {
+        display: block !important;
+    }
+
+    /* Sembunyikan UI */
     .navbar-soft,
     .hero-card,
     .stat-grid,
@@ -526,8 +534,51 @@ body::before{
     .btn,
     .meta-strip,
     .search-box,
-    .modal {
+    .modal,
+    .helper-box {
         display: none !important;
+    }
+
+    /* Full width */
+    .col-lg-7 {
+        width: 100% !important;
+        max-width: 100% !important;
+    }
+
+    /* Tabel seperti laporan */
+    table {
+        border-collapse: collapse !important;
+        width: 100% !important;
+    }
+
+    th, td {
+        border: 1px solid #000 !important;
+        padding: 6px !important;
+        font-size: 12px !important;
+        color: #000 !important;
+    }
+
+    th {
+        background: #eee !important;
+        text-align: center !important;
+    }
+
+    /* Hilangkan kolom aksi */
+    .no-print {
+        display: none !important;
+    }
+
+    /* Hilangkan style modern */
+    .badge-soft,
+    .meta-item {
+        background: none !important;
+        border: none !important;
+        padding: 0 !important;
+        color: #000 !important;
+    }
+
+    a[href]:after {
+        content: "" !important;
     }
 
     .col-lg-7 {
@@ -659,6 +710,7 @@ body::before{
     border:1px solid rgba(226,232,240,.95);
     line-height:1;
 }
+
 
 .badge-kategori{background:var(--primary-soft);color:#1d4ed8}
 .badge-nis{background:#f8fafc;color:#0f172a}
@@ -1067,6 +1119,23 @@ body::before{
     <div class="row g-4 align-items-start">
         <div class="col-lg-7">
             <div class="glass-card card-pad mb-4">
+                <!-- HEADER PRINT LAPORAN -->
+<div class="print-header d-none text-center mb-4">
+    <h4 class="fw-bold mb-1">SMK AL-FALAH</h4>
+    <h5 class="mb-1">LAPORAN PENGADUAN SARANA PRASARANA</h5>
+    <div>
+        Periode:
+        <?= $tanggal_awal !== '' ? e($tanggal_awal) : 'Semua' ?>
+        s/d
+        <?= $tanggal_akhir !== '' ? e($tanggal_akhir) : date('Y-m-d') ?>
+    </div>
+
+    <div class="mt-4 text-end">
+        <div>Mengetahui,</div>
+        <br><br><br>
+        <div><b>Kepala Sekolah</b></div>
+    </div>
+</div>
                 <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap mb-3">
                     <div>
                         <h2 class="section-title"><i class="bi bi-table text-primary me-2"></i>Daftar Pengaduan</h2>
